@@ -1,0 +1,30 @@
+name: build-apk
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: Build
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do unzip -o "$z" -d project; done
+          S=$(find project . -maxdepth 4 -name settings.gradle 2>/dev/null || true)
+          echo "НАЙДЕНО: $S"
+          if [ -n "$S" ]; then cd "$(dirname "$S" | head -1)"; fi
+          echo "=== Файлы в папке сборки ==="
+          ls -la
+          gradle :app:assembleDebug --no-daemon
+          echo "=== Где лежит APK ==="
+          find . -name "*.apk" 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: "**/*.apk"
