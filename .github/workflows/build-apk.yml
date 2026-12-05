@@ -16,14 +16,20 @@ jobs:
         run: |
           shopt -s nullglob
           for z in *.zip; do unzip -o "$z" -d project; done
-          S=$(find project . -maxdepth 4 -name settings.gradle 2>/dev/null || true)
-          echo "НАЙДЕНО: $S"
-          if [ -n "$S" ]; then cd "$(dirname "$S" | head -1)"; fi
-          echo "=== Файлы в папке сборки ==="
-          ls -la
+          if [ -f settings.gradle ]; then
+            echo "Проект найден в корне репозитория"
+          elif [ -f project/android-project/settings.gradle ]; then
+            cd project/android-project
+          else
+            S=$(find project -maxdepth 5 -name settings.gradle 2>/dev/null | head -1 || true)
+            echo "НАЙДЕНО: $S"
+            if [ -n "$S" ]; then cd "$(dirname "$S")"; fi
+          fi
+          echo "=== Сборка из ==="
+          pwd
           gradle :app:assembleDebug --no-daemon
           echo "=== Где лежит APK ==="
-          find . -name "*.apk" 2>/dev/null
+          find . -name "*.apk" | head -5
       - uses: actions/upload-artifact@v4
         with:
           name: apk
